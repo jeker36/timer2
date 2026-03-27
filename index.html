@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Таймер схваток</title>
+  <meta name="theme-color" content="#0f172a" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #0f172a;
+      --danger: #e11d48;
+      --warning: #d97706;
+      --info: #2563eb;
+      --success: #059669;
+      --danger-bg: #fff1f2;
+      --warning-bg: #fffbeb;
+      --info-bg: #eff6ff;
+      --success-bg: #ecfdf5;
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+      --radius: 24px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .hero, .grid, .row { display: grid; gap: 20px; }
+    .hero { grid-template-columns: 1fr; align-items: end; }
+    @media (min-width: 900px) {
+      .hero { grid-template-columns: 1fr 360px; }
+      .grid { grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.65fr); }
+      .stats { grid-template-columns: repeat(3, 1fr); }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+    .status-card { position: relative; overflow: hidden; }
+    .status-card.observe { background: #fff; }
+    .status-card.possible { background: var(--warning-bg); border-color: #fcd34d; }
+    .status-card.contact { background: var(--info-bg); border-color: #93c5fd; }
+    .status-card.urgent { background: var(--danger-bg); border-color: #fda4af; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.05; }
+    h2 { font-size: 1.6rem; margin-top: 8px; }
+    h3 { font-size: 1.1rem; }
+    .muted { color: var(--muted); }
+    .sub { margin-top: 10px; line-height: 1.5; }
+    .pills, .actions, .alert-list, .algo-list { display: flex; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .pill.success { background: #d1fae5; color: #065f46; }
+    .pill.warning { background: #fef3c7; color: #92400e; }
+    .pill.info { background: #dbeafe; color: #1d4ed8; }
+    .pill.danger { background: #ffe4e6; color: #be123c; }
+    .actions { justify-content: stretch; }
+    .actions-3 { grid-template-columns: 1fr; }
+    @media (min-width: 640px) { .actions-3 { grid-template-columns: repeat(3, 1fr); } }
+    button, .btn {
+      appearance: none;
+      border: 0;
+      border-radius: 18px;
+      padding: 16px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .15s ease, opacity .15s ease, background .15s ease;
+    }
+    button:hover, .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-light { background: white; border: 1px solid var(--border); color: #334155; }
+    .actions button { width: 100%; }
+    .stats { display: grid; gap: 16px; }
+    .metric-label { font-size: 14px; color: var(--muted); }
+    .metric-value { margin-top: 10px; font-size: clamp(1.8rem, 4vw, 2.3rem); font-weight: 800; }
+    .panel-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+    .table {
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+    }
+    .thead, .trow {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1fr;
+      gap: 12px;
+      padding: 14px 16px;
+      align-items: center;
+    }
+    .thead {
+      background: #f8fafc;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .trow { border-top: 1px solid #f1f5f9; font-size: 14px; }
+    .empty { padding: 24px 16px; color: var(--muted); }
+    .field { display: grid; gap: 8px; margin-top: 16px; }
+    label span { font-size: 14px; font-weight: 600; }
+    input[type="number"], input[type="file"] {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      font-size: 15px;
+      background: white;
+    }
+    .toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 16px;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      margin-top: 12px;
+      text-align: left;
+      color: var(--text);
+    }
+    .toggle.active.rose { background: #fff1f2; border-color: #f43f5e; }
+    .toggle.active.amber { background: #fffbeb; border-color: #f59e0b; }
+    .toggle.active.slate { background: #f8fafc; border-color: #334155; }
+    .switch {
+      width: 46px;
+      height: 26px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      position: relative;
+      flex: 0 0 auto;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: white;
+      transition: transform .15s ease;
+    }
+    .toggle.active .switch { background: #0f172a; }
+    .toggle.active .switch::after { transform: translateX(20px); }
+    .alert-list, .algo-list { flex-direction: column; margin-top: 14px; }
+    .alert-item, .algo-item {
+      border-radius: 18px;
+      padding: 14px 16px;
+      background: #f8fafc;
+      border: 1px solid #eef2f7;
+      line-height: 1.45;
+    }
+    .danger-note { background: #eff6ff; border-color: #bfdbfe; }
+    .mini { font-size: 13px; color: var(--muted); margin-top: 8px; line-height: 1.45; }
+    .mobile-only { display: none; }
+    .desktop-only { display: inline; }
+    @media (max-width: 640px) {
+      .wrap { padding: 14px; }
+      .thead, .trow {
+        grid-template-columns: minmax(52px, 0.95fr) minmax(60px, 1.05fr) minmax(60px, 1.05fr) minmax(56px, 1fr);
+        gap: 4px;
+        padding: 10px 8px;
+      }
+      .thead {
+        font-size: 10px;
+        letter-spacing: .01em;
+      }
+      .trow {
+        font-size: 11px;
+        line-height: 1.2;
+      }
+      .mobile-only { display: inline; }
+      .desktop-only { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <div>
+        <h1>Таймер схваток</h1>
+      </div>
+      <div class="actions actions-3">
+        <button id="mainAction" class="btn-primary">Начать схватку</button>
+        <button id="deleteLastBtn" class="btn-light">Удалить последнюю</button>
+        <button id="resetBtn" class="btn-light">Сбросить</button>
+      </div>
+    </section>
+
+    <section class="grid" style="margin-top:20px;">
+      <div class="row">
+        <div id="statusCard" class="card status-card observe">
+          <div class="pills"><span id="statusPill" class="pill">Пока наблюдаем</span></div>
+          <h2 id="statusTitle">Пока наблюдаем</h2>
+          <p id="statusDescription" class="sub">Схватки еще не выглядят устойчиво регулярными. Продолжайте таймер и следите за самочувствием.</p>
+          <div id="statusReasons" class="alert-list"></div>
+        </div>
+
+        <div class="stats">
+          <div class="card">
+            <div class="metric-label">Текущая схватка</div>
+            <div id="liveValue" class="metric-value">—</div>
+            <div id="liveMeta" class="mini">Нажмите «Начать схватку»</div>
+          </div>
+          <div class="card">
+            <div class="metric-label">Средний интервал</div>
+            <div id="avgInterval" class="metric-value">—</div>
+            <div class="mini">По последним 6 схваткам</div>
+          </div>
+          <div class="card">
+            <div class="metric-label">Средняя длительность</div>
+            <div id="avgDuration" class="metric-value">—</div>
+            <div class="mini">По последним 6 схваткам</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="panel-title">
+            <div>
+              <h3>Последние схватки</h3>
+              <p class="mini">Интервал считается от начала предыдущей схватки до начала следующей.</p>
+            </div>
+            <span id="totalPill" class="pill">Всего: 0</span>
+          </div>
+          <div class="table">
+            <div class="thead">
+              <div><span class="mobile-only">Нач.</span><span class="desktop-only">Начало</span></div>
+              <div><span class="mobile-only">Длит.</span><span class="desktop-only">Длительность</span></div>
+              <div><span class="mobile-only">Инт.</span><span class="desktop-only">Интервал</span></div>
+              <div>Пауза</div>
+            </div>
+            <div id="rows"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="card">
+          <h3>Персональные параметры</h3>
+          <label class="field"><span>Срок беременности, недель</span><input id="weeksInput" type="number" min="20" max="42" /></label>
+          <label class="field"><span>Время до роддома, минут</span><input id="travelInput" type="number" min="0" max="240" /></label>
+          <button class="toggle slate" data-toggle="firstBirth"><span>Первые роды</span><span class="switch"></span></button>
+        </div>
+
+        <div class="card">
+          <h3>Тревожные признаки</h3>
+          <p class="mini">Любой из этих пунктов сразу переводит статус в «срочно».</p>
+          <button class="toggle rose" data-toggle="waterBroke"><span>Отошли воды</span><span class="switch"></span></button>
+          <button class="toggle rose" data-toggle="bleeding"><span>Есть кровотечение</span><span class="switch"></span></button>
+          <button class="toggle amber" data-toggle="reducedMovement"><span>Шевеления стали слабее или реже</span><span class="switch"></span></button>
+          <button class="toggle amber" data-toggle="severePainBetween"><span>Сильная постоянная боль между схватками</span><span class="switch"></span></button>
+        </div>
+
+        <div class="card">
+          <h3>Что считает алгоритм</h3>
+          <div class="algo-list">
+            <div class="algo-item"><strong>Возможное начало родов.</strong> Есть не менее 4 схваток, интервалы в целом сокращаются или уже стали около 10 минут и чаще.</div>
+            <div class="algo-item"><strong>Пора связаться с роддомом.</strong> За последний час схватки регулярные, около каждых 5 минут или чаще, и длятся примерно 60 секунд и дольше.</div>
+            <div class="algo-item"><strong>Срочно.</strong> Отошли воды, есть кровь, уменьшились шевеления, срок меньше 37 недель, схватка дольше 2 минут или 6+ схваток за 10 минут.</div>
+          </div>
+        </div>
+
+        <div class="card danger-note">
+          <h3>Что делать сейчас</h3>
+          <p id="actionNow" class="sub">Продолжайте отслеживание. Если схватки станут регулярными и будут идти примерно каждые 5 минут по 60 секунд около часа, пора связаться с роддомом.</p>
+          <p class="mini">История сохраняется прямо в браузере на этом устройстве.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'labor-contraction-timer-standalone-v1';
+    const defaultProfile = {
+      firstBirth: true,
+      weeks: 39,
+      travelMinutes: 20,
+      waterBroke: false,
+      bleeding: false,
+      reducedMovement: false,
+      severePainBetween: false,
+    };
+
+    const state = loadState() || { contractions: [], activeStart: null, profile: { ...defaultProfile } };
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function formatTime(dateLike) {
+      return new Date(dateLike).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    function formatDuration(seconds) {
+      if (!Number.isFinite(seconds) || seconds < 0) return '—';
+      const m = Math.floor(seconds / 60);
+      const s = Math.floor(seconds % 60);
+      if (m === 0) return s + ' сек';
+      return m + ' мин ' + s + ' сек';
+    }
+
+
+    function formatCompactTime(dateLike) {
+      return new Date(dateLike).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function formatCompactDuration(seconds) {
+      if (!Number.isFinite(seconds) || seconds < 0) return '—';
+      const m = Math.floor(seconds / 60);
+      const s = Math.floor(seconds % 60);
+      if (m === 0) return s + 'с';
+      if (s === 0) return m + 'м';
+      return m + 'м ' + s + 'с';
+    }
+
+    function average(numbers) {
+      if (!numbers.length) return null;
+      return numbers.reduce((sum, n) => sum + n, 0) / numbers.length;
+    }
+
+    function median(numbers) {
+      if (!numbers.length) return null;
+      const sorted = [...numbers].sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+    }
+
+    function diffSeconds(a, b) {
+      return Math.max(0, Math.round((new Date(a).getTime() - new Date(b).getTime()) / 1000));
+    }
+
+    function trendDirection(values) {
+      if (values.length < 3) return 'flat';
+      const first = average(values.slice(0, Math.ceil(values.length / 2)));
+      const second = average(values.slice(Math.floor(values.length / 2)));
+      if (first == null || second == null) return 'flat';
+      if (second < first * 0.88) return 'down';
+      if (second > first * 1.12) return 'up';
+      return 'flat';
+    }
+
+    function computeStats() {
+      const completed = state.contractions.filter(item => item.end).sort((a, b) => new Date(a.start) - new Date(b.start));
+      const durations = completed.map(item => diffSeconds(item.end, item.start));
+      const intervals = completed.slice(1).map((item, index) => diffSeconds(item.start, completed[index].start));
+      const lastSixDurations = durations.slice(-6);
+      const lastSixIntervals = intervals.slice(-6);
+      const now = Date.now();
+      const pastHour = completed.filter(item => now - new Date(item.start).getTime() <= 60 * 60 * 1000);
+      const pastHourDurations = pastHour.map(item => diffSeconds(item.end, item.start));
+      const pastHourIntervals = pastHour.slice(1).map((item, index) => diffSeconds(item.start, pastHour[index].start));
+      const lastTenMinutes = completed.filter(item => now - new Date(item.start).getTime() <= 10 * 60 * 1000);
+      return {
+        total: completed.length,
+        completed,
+        avgDuration: average(lastSixDurations),
+        avgInterval: average(lastSixIntervals),
+        medianDuration: median(lastSixDurations),
+        medianInterval: median(lastSixIntervals),
+        durationTrend: trendDirection(lastSixDurations),
+        intervalTrend: trendDirection(lastSixIntervals),
+        pastHourCount: pastHour.length,
+        pastHourMedianDuration: median(pastHourDurations),
+        pastHourMedianInterval: median(pastHourIntervals),
+        lastTenMinutesCount: lastTenMinutes.length,
+        longestDuration: durations.length ? Math.max(...durations) : 0,
+      };
+    }
+
+    function computeStatus(stats) {
+      const urgentReasons = [];
+      if (state.profile.waterBroke) urgentReasons.push('Отошли воды');
+      if (state.profile.bleeding) urgentReasons.push('Есть кровотечение');
+      if (state.profile.reducedMovement) urgentReasons.push('Шевеления стали слабее или реже');
+      if (state.profile.severePainBetween) urgentReasons.push('Сильная постоянная боль между схватками');
+      if (state.profile.weeks < 37 && stats.total > 0) urgentReasons.push('Срок меньше 37 недель и есть схватки');
+      if (stats.longestDuration > 120) urgentReasons.push('Есть схватка дольше 2 минут');
+      if (stats.lastTenMinutesCount >= 6) urgentReasons.push('6 или более схваток за 10 минут');
+      if (urgentReasons.length) {
+        return {
+          level: 'urgent',
+          title: 'Срочно свяжитесь с роддомом',
+          description: 'Есть признаки, при которых не стоит ждать продолжения таймера.',
+          reasons: urgentReasons,
+          action: 'Свяжитесь с роддомом сейчас. Не ждите следующего измерения.',
+          pillClass: 'danger',
+        };
+      }
+      const hospitalSoon = stats.pastHourCount >= 8 && stats.pastHourMedianInterval != null && stats.pastHourMedianDuration != null && stats.pastHourMedianInterval <= 5 * 60 && stats.pastHourMedianDuration >= 60;
+      if (hospitalSoon) {
+        return {
+          level: 'contact',
+          title: 'Пора связаться с роддомом',
+          description: 'Схватки выглядят регулярными: примерно каждые 5 минут или чаще, по 60 секунд и дольше в течение последнего часа.',
+          reasons: [],
+          action: 'Позвоните в роддом или акушерке и уточните, когда выезжать.',
+          pillClass: 'info',
+        };
+      }
+      const possibleLabor = stats.total >= 4 && ((stats.intervalTrend === 'down' && stats.durationTrend === 'up') || (stats.medianInterval != null && stats.medianInterval <= 10 * 60 && stats.medianDuration >= 45));
+      if (possibleLabor) {
+        return {
+          level: 'possible',
+          title: 'Похоже на начало родов',
+          description: 'Схватки становятся более регулярными, частыми или продолжительными. Продолжайте отслеживание.',
+          reasons: [],
+          action: 'Продолжайте таймер. Если паттерн усилится до около 5 минут и 60 секунд в течение часа, свяжитесь с роддомом.',
+          pillClass: 'warning',
+        };
+      }
+      return {
+        level: 'observe',
+        title: 'Пока наблюдаем',
+        description: 'Схватки еще не выглядят устойчиво регулярными. Продолжайте таймер и следите за самочувствием.',
+        reasons: [],
+        action: 'Продолжайте отслеживание. Если схватки станут регулярными и будут идти примерно каждые 5 минут по 60 секунд около часа, пора связаться с роддомом.',
+        pillClass: '',
+      };
+    }
+
+    function render() {
+      const stats = computeStats();
+      const status = computeStatus(stats);
+      const activeStart = state.activeStart;
+      document.getElementById('mainAction').textContent = activeStart ? 'Закончить схватку' : 'Начать схватку';
+      document.getElementById('mainAction').className = activeStart ? 'btn-danger' : 'btn-primary';
+      document.getElementById('deleteLastBtn').disabled = stats.total === 0;
+      document.getElementById('deleteLastBtn').style.opacity = stats.total === 0 ? '0.5' : '1';
+      document.getElementById('deleteLastBtn').style.cursor = stats.total === 0 ? 'not-allowed' : 'pointer';
+      document.getElementById('liveValue').textContent = activeStart ? formatDuration(diffSeconds(new Date().toISOString(), activeStart)) : '—';
+      document.getElementById('liveMeta').textContent = activeStart ? 'Началась в ' + formatTime(activeStart) : 'Нажмите «Начать схватку»';
+      document.getElementById('avgInterval').textContent = stats.avgInterval != null ? formatDuration(stats.avgInterval) : '—';
+      document.getElementById('avgDuration').textContent = stats.avgDuration != null ? formatDuration(stats.avgDuration) : '—';
+      document.getElementById('totalPill').textContent = 'Всего: ' + stats.total;
+      document.getElementById('statusCard').className = 'card status-card ' + status.level;
+      const pill = document.getElementById('statusPill');
+      pill.textContent = status.title;
+      pill.className = 'pill ' + status.pillClass;
+      document.getElementById('statusTitle').textContent = status.title;
+      document.getElementById('statusDescription').textContent = status.description;
+      document.getElementById('actionNow').textContent = status.action;
+
+      const reasons = document.getElementById('statusReasons');
+      reasons.innerHTML = '';
+      status.reasons.forEach(reason => {
+        const div = document.createElement('div');
+        div.className = 'alert-item';
+        div.textContent = reason;
+        reasons.appendChild(div);
+      });
+
+      const rowsRoot = document.getElementById('rows');
+      rowsRoot.innerHTML = '';
+      const rows = [...stats.completed].map((item, index, arr) => {
+        const prev = arr[index - 1];
+        return {
+          start: item.start,
+          duration: diffSeconds(item.end, item.start),
+          interval: prev ? diffSeconds(item.start, prev.start) : null,
+          rest: prev ? diffSeconds(item.start, prev.end) : null,
+        };
+      }).reverse();
+      if (!rows.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = 'Пока нет завершенных схваток. Начните первую запись.';
+        rowsRoot.appendChild(empty);
+      } else {
+        rows.forEach(row => {
+          const div = document.createElement('div');
+          div.className = 'trow';
+          div.innerHTML = '<div><strong><span class="mobile-only">' + formatCompactTime(row.start) + '</span><span class="desktop-only">' + formatTime(row.start) + '</span></strong></div>' +
+            '<div><span class="mobile-only">' + formatCompactDuration(row.duration) + '</span><span class="desktop-only">' + formatDuration(row.duration) + '</span></div>' +
+            '<div><span class="mobile-only">' + (row.interval != null ? formatCompactDuration(row.interval) : '—') + '</span><span class="desktop-only">' + (row.interval != null ? formatDuration(row.interval) : '—') + '</span></div>' +
+            '<div><span class="mobile-only">' + (row.rest != null ? formatCompactDuration(row.rest) : '—') + '</span><span class="desktop-only">' + (row.rest != null ? formatDuration(row.rest) : '—') + '</span></div>';
+          rowsRoot.appendChild(div);
+        });
+      }
+
+      document.getElementById('weeksInput').value = state.profile.weeks;
+      document.getElementById('travelInput').value = state.profile.travelMinutes;
+      document.querySelectorAll('[data-toggle]').forEach(btn => {
+        const key = btn.dataset.toggle;
+        btn.classList.toggle('active', !!state.profile[key]);
+      });
+    }
+
+    function makeId() {
+      if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return crypto.randomUUID();
+      }
+      return 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+    }
+
+    document.getElementById('mainAction').addEventListener('click', () => {
+      if (state.activeStart) {
+        state.contractions.push({ id: makeId(), start: state.activeStart, end: new Date().toISOString() });
+        state.activeStart = null;
+      } else {
+        state.activeStart = new Date().toISOString();
+      }
+      saveState();
+      render();
+    });
+
+    document.getElementById('deleteLastBtn').addEventListener('click', () => {
+      const completed = state.contractions.filter(item => item.end).sort((a, b) => new Date(a.start) - new Date(b.start));
+      const last = completed[completed.length - 1];
+      if (!last) return;
+      state.contractions = state.contractions.filter(item => item.id !== last.id);
+      saveState();
+      render();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      state.contractions = [];
+      state.activeStart = null;
+      state.profile = { ...defaultProfile };
+      localStorage.removeItem(STORAGE_KEY);
+      saveState();
+      render();
+    });
+
+    document.getElementById('weeksInput').addEventListener('input', e => {
+      state.profile.weeks = Number(e.target.value || 0);
+      saveState();
+      render();
+    });
+
+    document.getElementById('travelInput').addEventListener('input', e => {
+      state.profile.travelMinutes = Number(e.target.value || 0);
+      saveState();
+      render();
+    });
+
+    document.querySelectorAll('[data-toggle]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.toggle;
+        state.profile[key] = !state.profile[key];
+        saveState();
+        render();
+      });
+    });
+
+    render();
+    setInterval(render, 1000);
+  </script>
+</body>
+</html>
